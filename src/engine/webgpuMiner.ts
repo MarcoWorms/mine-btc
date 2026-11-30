@@ -230,10 +230,11 @@ const INTENSITY_CONFIG: Record<
   Exclude<GpuIntensity, 'off'>,
   { workgroups: number; itersPerThread: number; pauseMs: number; threshold: number }
 > = {
-  low: { workgroups: 512, itersPerThread: 4, pauseMs: 28, threshold: 0x00020000 },
-  medium: { workgroups: 1024, itersPerThread: 4, pauseMs: 14, threshold: 0x00010000 },
-  high: { workgroups: 2048, itersPerThread: 8, pauseMs: 8, threshold: 0x00004000 },
-  max: { workgroups: 4096, itersPerThread: 8, pauseMs: 4, threshold: 0x00002000 },
+  // Tuned for smooth 60fps UI while delivering authentic graduated real GPU duty cycles
+  low: { workgroups: 1024, itersPerThread: 8, pauseMs: 14, threshold: 0x00020000 },
+  medium: { workgroups: 2048, itersPerThread: 8, pauseMs: 6, threshold: 0x00010000 },
+  high: { workgroups: 3072, itersPerThread: 10, pauseMs: 3, threshold: 0x00004000 },
+  max: { workgroups: 4096, itersPerThread: 12, pauseMs: 0, threshold: 0x00002000 },
 }
 
 export class WebGpuMiner {

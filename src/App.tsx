@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PositionMatrix } from './components/PositionMatrix'
 import { TachometerGauge } from './components/TachometerGauge'
 import { WalletModal } from './components/WalletModal'
+import { WhyZerosModal } from './components/WhyZerosModal'
 import {
   buildBlockJob,
   countLeadingZeroBitsHex,
@@ -35,15 +36,19 @@ import {
   fetchLiveBitcoinNetwork,
   type BitcoinNetworkState,
 } from './services/bitcoinFeed'
+import {
+  getActivePayoutAddress,
+  loadOrCreateWalletStore,
+  saveWalletStore,
+  type WalletStore,
+} from './services/walletService'
 import { soundEngine } from './utils/sound'
 
 const STORAGE_KEYS = {
-  address: 'cyber_jackpot_wallet_v5',
   bestZeros: 'cyber_jackpot_best_zeros_v5',
   positionCounts: 'cyber_jackpot_pos_counts_v5',
 }
 
-const DEFAULT_ADDRESS = 'bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh'
 const TREASURY_ADDRESS = 'bc1qsatoshisparkprotocolfee00000000000001'
 const POSITION_SLOTS = 21
 
@@ -106,16 +111,10 @@ export function App() {
   const [powerPercent, setPowerPercent] = useState(50)
   const [timeframe, setTimeframe] = useState<Timeframe>('year')
 
+  const [walletStore, setWalletStore] = useState<WalletStore>(loadOrCreateWalletStore)
   const [walletModalOpen, setWalletModalOpen] = useState(false)
+  const [whyZerosOpen, setWhyZerosOpen] = useState(false)
   const [soundOn, setSoundOn] = useState(true)
-
-  const [userAddress, setUserAddress] = useState<string>(() => {
-    try {
-      return localStorage.getItem(STORAGE_KEYS.address) || DEFAULT_ADDRESS
-    } catch {
-      return DEFAULT_ADDRESS
-    }
-  })
 
   const [telemetry, setTelemetry] = useState<TelemetrySnapshot>({
     running: false,
@@ -130,6 +129,8 @@ export function App() {
     latestSampleNonce: 0,
     latestSampleEngine: 'CPU',
     positionCounts: new Array<number>(POSITION_SLOTS).fill(0),
+    cpuUtilizationPct: 0,
+    gpuUtilizationPct: 0,
   })
 
   const [savedPosCounts, setSavedPosCounts] = useState<number[]>(loadPositionCounts)
@@ -149,19 +150,24 @@ export function App() {
   const targetZerosRef = useRef<number>(20)
   const managerRef = useRef<MiningManager | null>(null)
 
+  const activePayoutAddress = useMemo(
+    () => getActivePayoutAddress(walletStore),
+    [walletStore],
+  )
+
   const currentJob: BuiltBlockJob = useMemo(() => {
     return buildBlockJob({
       height: network.blockHeight + 1,
       prevBlockHash: network.latestBlockHash,
       bits: network.bits,
       timestamp: Math.floor(network.lastUpdated / 1000),
-      userAddress: userAddress.trim() || DEFAULT_ADDRESS,
+      userAddress: activePayoutAddress,
       treasuryAddress: TREASURY_ADDRESS,
       extraNonce: extraNonceRef.current,
       rewardSats: Math.round(network.blockRewardBtc * 1e8),
       feeSats: Math.round(network.estimatedFeeBtc * 1e8),
     })
-  }, [network, userAddress])
+  }, [network, activePayoutAddress])
 
   const targetZeros = useMemo(
     () => Math.max(8, Math.ceil(countLeadingZeroBitsHex(currentJob.targetHex) / 4)),
@@ -171,6 +177,11 @@ export function App() {
   useEffect(() => {
     targetZerosRef.current = targetZeros
   }, [targetZeros])
+
+  const handleUpdateWalletStore = useCallback((next: WalletStore) => {
+    setWalletStore(next)
+    saveWalletStore(next)
+  }, [])
 
   const triggerPositionFlash = useCallback((positions: number[]) => {
     if (positions.length === 0) return
@@ -194,7 +205,6 @@ export function App() {
         onTelemetry: (snap) => {
           setTelemetry(snap)
 
-          // Detect newly incremented rare positions (>=5) for live neon cell flash
           const newlyLit: number[] = []
           for (let pos = 5; pos < POSITION_SLOTS; pos++) {
             const cur = snap.positionCounts[pos] ?? 0
@@ -292,15 +302,6 @@ export function App() {
     const timer = window.setInterval(loadNet, 30_000)
     return () => clearInterval(timer)
   }, [])
-
-  const saveWalletAddress = (addr: string) => {
-    setUserAddress(addr)
-    try {
-      localStorage.setItem(STORAGE_KEYS.address, addr)
-    } catch {
-      // ignore
-    }
-  }
 
   const handlePowerChange = useCallback(
     (nextPercent: number) => {
@@ -401,14 +402,15 @@ export function App() {
     ),
   )
 
-  // Live merged per-position counts (previous sessions + active session)
   const livePositionCounts = useMemo(() => {
     if (!telemetry.running) return savedPosCounts
     return savedPosCounts.map((v, i) => v + (telemetry.positionCounts[i] ?? 0))
   }, [savedPosCounts, telemetry.running, telemetry.positionCounts])
 
-  const liveCpuPct = telemetry.running ? targetUtil.cpuPct : 0
-  const liveGpuPct = telemetry.running && telemetry.gpuActive ? targetUtil.gpuPct : 0
+  // Real measured live CPU & GPU duty cycles straight from workers & WebGPU loop!
+  const liveCpuPct = telemetry.running ? telemetry.cpuUtilizationPct : 0
+  const liveGpuPct = telemetry.running && telemetry.gpuActive ? telemetry.gpuUtilizationPct : 0
+  const needsBackup = walletStore.mode === 'generated' && !walletStore.generated.backedUp
 
   return (
     <div className="bg-cyber flex min-h-screen flex-col items-center justify-center px-3.5 py-5 sm:px-6 sm:py-8">
@@ -436,16 +438,25 @@ export function App() {
               </h1>
             </div>
 
-            {/* Utility icons cleanly tucked top-right inside main console */}
+            {/* Wallet (with backup indicator if generated & unsaved) + Sound */}
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setWalletModalOpen(true)}
-                className="flex h-10 items-center gap-1.5 rounded-xl border border-white/12 bg-white/[0.04] px-3 font-mono text-xs font-bold text-slate-300 transition hover:border-[#00e5ff]/60 hover:text-white"
+                className={`relative flex h-10 items-center gap-1.5 rounded-xl border px-3 font-mono text-xs font-bold transition ${
+                  needsBackup
+                    ? 'border-[#ffb800]/55 bg-[#ffb800]/12 text-[#ffe066] hover:border-[#ffb800]'
+                    : 'border-white/12 bg-white/[0.04] text-slate-300 hover:border-[#00e5ff]/60 hover:text-white'
+                }`}
                 aria-label="Payout Wallet"
               >
-                <Wallet className="h-3.5 w-3.5 text-[#00e5ff]" />
+                <Wallet className={`h-3.5 w-3.5 ${needsBackup ? 'text-[#ffb800]' : 'text-[#00e5ff]'}`} />
                 <span className="hidden sm:inline">Wallet</span>
+                {needsBackup && (
+                  <span className="rounded bg-[#ffb800] px-1 py-0.5 text-[9px] font-black uppercase text-[#05060a]">
+                    Backup
+                  </span>
+                )}
               </button>
               <button
                 type="button"
@@ -493,14 +504,14 @@ export function App() {
           </div>
         </section>
 
-        {/* 2. CPU & GPU SPEEDOMETERS / TACHOMETERS */}
+        {/* 2. REAL MEASURED CPU & GPU TACHOMETERS */}
         <section className="grid grid-cols-2 gap-3.5">
           <TachometerGauge
             label="CPU"
             sublabel={
               telemetry.running
-                ? `${targetUtil.cpuThreads}/${maxCpuThreads} cores`
-                : `ready ${targetUtil.cpuPct}%`
+                ? `${telemetry.activeCpuThreads}/${maxCpuThreads} cores`
+                : `idle · ${targetUtil.cpuThreads}T set`
             }
             percent={liveCpuPct}
             active={telemetry.running}
@@ -511,9 +522,9 @@ export function App() {
             sublabel={
               !gpuSupported
                 ? 'offline'
-                : telemetry.running
-                  ? targetUtil.gpuIntensity.toUpperCase()
-                  : `ready ${targetUtil.gpuPct}%`
+                : telemetry.running && telemetry.gpuActive
+                  ? `${formatRateShort(telemetry.gpuHashrate)}`
+                  : `idle · ${targetUtil.gpuIntensity.toUpperCase()}`
             }
             percent={liveGpuPct}
             active={telemetry.running && telemetry.gpuActive}
@@ -522,13 +533,14 @@ export function App() {
           />
         </section>
 
-        {/* 3. LIVE TICKETS BY POSITION (1..20) */}
+        {/* 3. LIVE TICKETS BY POSITION (1..20) + "Why 20 zeros?" */}
         <PositionMatrix
           positionCounts={livePositionCounts}
           targetZeros={targetZeros}
           bestZeros={bestZeros}
           flashingPositions={flashingPositions}
           onReset={resetRecords}
+          onOpenWhyZeros={() => setWhyZerosOpen(true)}
           rpgPopups={rpgPopups}
         />
 
@@ -642,8 +654,18 @@ export function App() {
         <WalletModal
           open={walletModalOpen}
           onClose={() => setWalletModalOpen(false)}
-          address={userAddress}
-          onSave={saveWalletAddress}
+          walletStore={walletStore}
+          onUpdateStore={handleUpdateWalletStore}
+          btcPriceUsd={network.btcPriceUsd}
+        />
+      )}
+
+      {whyZerosOpen && (
+        <WhyZerosModal
+          open={whyZerosOpen}
+          onClose={() => setWhyZerosOpen(false)}
+          targetZeros={targetZeros}
+          jackpotUsd={jackpotUsd}
         />
       )}
     </div>

@@ -1,4 +1,4 @@
-import { RotateCcw, Trophy } from 'lucide-react'
+import { HelpCircle, RotateCcw, Trophy } from 'lucide-react'
 
 interface PositionMatrixProps {
   /** Counts for positions 1..targetZeros (index = zero count) */
@@ -7,6 +7,7 @@ interface PositionMatrixProps {
   bestZeros: number
   flashingPositions: Set<number>
   onReset: () => void
+  onOpenWhyZeros: () => void
   rpgPopups: Array<{ id: number; delta: number; newZeros: number; targetZeros: number }>
 }
 
@@ -74,6 +75,7 @@ export function PositionMatrix({
   bestZeros,
   flashingPositions,
   onReset,
+  onOpenWhyZeros,
   rpgPopups,
 }: PositionMatrixProps) {
   return (
@@ -99,12 +101,20 @@ export function PositionMatrix({
       </div>
 
       {/* Crisp Header */}
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <Trophy className="h-3.5 w-3.5 text-[#ffb800]" />
           <span className="font-mono text-[11px] font-extrabold uppercase tracking-[0.16em] text-slate-200">
             Tickets by Match Position
           </span>
+          <button
+            type="button"
+            onClick={onOpenWhyZeros}
+            className="inline-flex items-center gap-1 rounded-md border border-[#ffb800]/35 bg-[#ffb800]/10 px-2 py-0.5 font-mono text-[10px] font-bold text-[#ffe066] transition hover:border-[#ffb800]/75 hover:bg-[#ffb800]/20"
+          >
+            <HelpCircle className="h-3 w-3" />
+            Why {targetZeros} zeros?
+          </button>
         </div>
         <div className="flex items-center gap-2">
           <span className="font-mono text-xs font-extrabold text-[#ffb800] tabular-nums">

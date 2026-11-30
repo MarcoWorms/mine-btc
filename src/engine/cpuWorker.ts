@@ -57,6 +57,7 @@ let tail0 = 0, tail1 = 0, tail2 = 0
 let nonce = 0
 let stride = 1
 let throttleMs = 0
+let lastChunkStart = 0
 
 const w1 = new Uint32Array(64)
 const w2 = new Uint32Array(64)
@@ -75,6 +76,8 @@ function runChunk(): void {
 
   const BATCH = 20000
   const startTime = performance.now()
+  const prevStart = lastChunkStart > 0 ? lastChunkStart : startTime
+  lastChunkStart = startTime
 
   w1[0] = tail0
   w1[1] = tail1
@@ -184,7 +187,10 @@ function runChunk(): void {
   }
 
   nonce = curNonce
-  const elapsedMs = Math.max(0.1, performance.now() - startTime)
+  const endTime = performance.now()
+  const elapsedMs = Math.max(0.1, endTime - startTime)
+  const cycleMs = Math.max(elapsedMs, endTime - prevStart)
+  const dutyCycle = Math.min(1, elapsedMs / cycleMs)
 
   self.postMessage({
     type: 'progress',
@@ -192,6 +198,7 @@ function runChunk(): void {
     jobId: curJobId,
     hashes: BATCH,
     elapsedMs,
+    dutyCycle,
     bestNonce,
     bestTop,
     bestMid,
@@ -221,6 +228,7 @@ self.onmessage = (ev: MessageEvent<InMessage>) => {
     throttleMs = Math.max(0, msg.throttleMs)
     if (!running) {
       running = true
+      lastChunkStart = 0
       runChunk()
     }
   } else if (msg.type === 'update_job') {

@@ -31,6 +31,10 @@ export interface TelemetrySnapshot {
   latestSampleEngine: 'CPU' | 'WebGPU'
   /** Exact session count of tickets that landed N leading hex zeros (index 1..20) */
   positionCounts: number[]
+  /** Real measured CPU utilization across logical cores (0..100%) */
+  cpuUtilizationPct: number
+  /** Real measured WebGPU compute duty cycle (0..100%) */
+  gpuUtilizationPct: number
 }
 
 export interface MiningConfig {
@@ -46,6 +50,7 @@ interface WorkerProgressMsg {
   jobId: string
   hashes: number
   elapsedMs: number
+  dutyCycle?: number
   bestNonce: number
   bestTop: number
   bestMid: number
@@ -65,10 +70,16 @@ const POSITION_SLOTS = 21 // index 0..20
 export class MiningManager {
   private workers: Worker[] = []
   private workerRates = new Map<number, number>()
+  private workerDuties = new Map<number, number>()
   private gpuMiner = new WebGpuMiner()
   private gpuLoopActive = false
   private gpuRate = 0
+  private gpuDutyPct = 0
   private gpuNonceCursor = 0x80000000
+  private logicalCores =
+    typeof navigator !== 'undefined' && navigator.hardwareConcurrency
+      ? navigator.hardwareConcurrency
+      : 4
 
   private running = false
   private startedAt: number | null = null
@@ -112,7 +123,9 @@ export class MiningManager {
     this.sessionHashes = 0
     this.positionCounts = new Array<number>(POSITION_SLOTS).fill(0)
     this.workerRates.clear()
+    this.workerDuties.clear()
     this.gpuRate = 0
+    this.gpuDutyPct = 0
 
     if (config.keepAwake) {
       this.acquireWakeLock().catch(() => {})
@@ -171,6 +184,7 @@ export class MiningManager {
       if (this.config.gpuIntensity === 'off') {
         this.gpuLoopActive = false
         this.gpuRate = 0
+        this.gpuDutyPct = 0
       } else if (!this.gpuLoopActive) {
         this.startGpuLoop()
       }
@@ -181,6 +195,7 @@ export class MiningManager {
     this.running = false
     this.gpuLoopActive = false
     this.gpuRate = 0
+    this.gpuDutyPct = 0
     this.terminateCpuWorkers()
     if (this.telemetryTimer !== null) {
       clearInterval(this.telemetryTimer)
@@ -237,6 +252,7 @@ export class MiningManager {
     }
     this.workers = []
     this.workerRates.clear()
+    this.workerDuties.clear()
   }
 
   private handleCpuProgress(msg: WorkerProgressMsg): void {
@@ -245,6 +261,9 @@ export class MiningManager {
     const rate = (msg.hashes / msg.elapsedMs) * 1000
     const prevRate = this.workerRates.get(msg.workerId) ?? rate
     this.workerRates.set(msg.workerId, prevRate * 0.65 + rate * 0.35)
+    const duty = Math.max(0, Math.min(1, msg.dutyCycle ?? 1))
+    const prevDuty = this.workerDuties.get(msg.workerId) ?? duty
+    this.workerDuties.set(msg.workerId, prevDuty * 0.6 + duty * 0.4)
     this.sessionHashes += msg.hashes
     this.mergeZeroHist(msg.zeroHist)
 
@@ -290,15 +309,21 @@ export class MiningManager {
         }
 
         const pauseMs = this.gpuMiner.getPauseMs(intensity)
+        const sleepStart = performance.now()
         if (pauseMs > 0) {
           await new Promise((r) => setTimeout(r, pauseMs))
         } else {
           await new Promise((r) => setTimeout(r, 0))
         }
+        const actualIdleMs = Math.max(0, performance.now() - sleepStart)
+        const instantDutyPct = (result.elapsedMs / Math.max(0.1, result.elapsedMs + actualIdleMs)) * 100
+        this.gpuDutyPct =
+          this.gpuDutyPct === 0 ? instantDutyPct : this.gpuDutyPct * 0.65 + instantDutyPct * 0.35
       }
     } catch (err) {
       this.gpuLoopActive = false
       this.gpuRate = 0
+      this.gpuDutyPct = 0
       this.listeners.onGpuError(err instanceof Error ? err.message : 'WebGPU compute error')
     }
   }
@@ -344,7 +369,14 @@ export class MiningManager {
   private emitTelemetry(): void {
     let cpuRate = 0
     for (const r of this.workerRates.values()) cpuRate += r
+    let dutySum = 0
+    for (const d of this.workerDuties.values()) dutySum += d
+    const cpuUtilizationPct = this.running
+      ? Math.min(100, Math.round((dutySum / Math.max(1, this.logicalCores)) * 100))
+      : 0
     const gpuRate = this.gpuLoopActive ? this.gpuRate : 0
+    const gpuUtilizationPct =
+      this.running && this.gpuLoopActive ? Math.min(100, Math.round(this.gpuDutyPct)) : 0
 
     this.listeners.onTelemetry({
       running: this.running,
@@ -359,6 +391,8 @@ export class MiningManager {
       latestSampleNonce: this.latestSampleNonce,
       latestSampleEngine: this.latestSampleEngine,
       positionCounts: this.positionCounts.slice(),
+      cpuUtilizationPct,
+      gpuUtilizationPct,
     })
   }
 
