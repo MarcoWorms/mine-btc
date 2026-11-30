@@ -103,14 +103,14 @@ export function PositionMatrix({
       {/* Crisp Header */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Trophy className="h-3.5 w-3.5 text-[#ffb800]" />
+          <Trophy className="h-3.5 w-3.5 text-[#f7931a]" />
           <span className="font-mono text-[11px] font-extrabold uppercase tracking-[0.16em] text-slate-200">
-            Tickets by Match Position
+            Zeros Hit by Position
           </span>
           <button
             type="button"
             onClick={onOpenWhyZeros}
-            className="inline-flex items-center gap-1 rounded-md border border-[#ffb800]/35 bg-[#ffb800]/10 px-2 py-0.5 font-mono text-[10px] font-bold text-[#ffe066] transition hover:border-[#ffb800]/75 hover:bg-[#ffb800]/20"
+            className="inline-flex items-center gap-1 rounded-md border border-[#f7931a]/45 bg-[#f7931a]/12 px-2 py-0.5 font-mono text-[10px] font-bold text-[#ffd166] transition hover:border-[#f7931a] hover:bg-[#f7931a]/25"
           >
             <HelpCircle className="h-3 w-3" />
             Why {targetZeros} zeros?
@@ -182,10 +182,10 @@ export function PositionMatrix({
 
               <span
                 className={`mt-1.5 font-mono text-[11px] font-extrabold leading-none tabular-nums ${
-                  hasHits ? 'text-white' : isWinSlot ? 'text-[#ffe066]/70' : 'text-slate-600'
+                  hasHits ? 'text-white' : isWinSlot ? 'text-[#ffd166]/80' : 'text-slate-600'
                 }`}
               >
-                {isWinSlot && !hasHits ? 'WIN' : formatCompactCount(count)}
+                {isWinSlot && !hasHits ? '₿ WIN' : formatCompactCount(count)}
               </span>
             </div>
           )

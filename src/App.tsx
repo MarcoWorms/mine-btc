@@ -374,7 +374,8 @@ export function App() {
     })
   }
 
-  const jackpotUsd = (network.blockRewardBtc + network.estimatedFeeBtc) * network.btcPriceUsd
+  const jackpotBtc = network.blockRewardBtc + network.estimatedFeeBtc
+  const jackpotUsd = jackpotBtc * network.btcPriceUsd
   const tier = getTierForPercent(powerPercent)
   const targetUtil = getTargetUtilization(powerPercent, maxCpuThreads, gpuSupported)
 
@@ -426,14 +427,22 @@ export function App() {
           </div>
         )}
 
-        {/* 1. HERO JACKPOT + TRIGGER DECK */}
+        {/* 1. BITCOIN LOTTO HERO + MINE TRIGGER */}
         <section className="cyber-panel rounded-2xl p-5 sm:p-6">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <div className="font-mono text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#ffb800]">
-                Jackpot
+              <div className="flex items-center gap-2">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#f7931a] font-mono text-sm font-black text-[#06070b] shadow-[0_0_14px_rgba(247,147,26,0.55)]">
+                  ₿
+                </span>
+                <span className="font-mono text-xs font-extrabold uppercase tracking-[0.2em] text-[#ffd166]">
+                  Bitcoin Lotto
+                </span>
+                <span className="rounded-md border border-[#f7931a]/40 bg-[#f7931a]/15 px-1.5 py-0.5 font-mono text-[10px] font-extrabold text-[#f7931a] tabular-nums">
+                  {jackpotBtc.toFixed(2)} BTC
+                </span>
               </div>
-              <h1 className="cyber-jackpot mt-0.5 text-5xl font-black tracking-tight tabular-nums sm:text-6xl">
+              <h1 className="cyber-jackpot mt-1.5 text-5xl font-black tracking-tight tabular-nums sm:text-6xl">
                 ${Math.round(jackpotUsd).toLocaleString()}
               </h1>
             </div>
@@ -445,23 +454,23 @@ export function App() {
                 onClick={() => setWalletModalOpen(true)}
                 className={`relative flex h-10 items-center gap-1.5 rounded-xl border px-3 font-mono text-xs font-bold transition ${
                   needsBackup
-                    ? 'border-[#ffb800]/55 bg-[#ffb800]/12 text-[#ffe066] hover:border-[#ffb800]'
-                    : 'border-white/12 bg-white/[0.04] text-slate-300 hover:border-[#00e5ff]/60 hover:text-white'
+                    ? 'border-[#f7931a]/65 bg-[#f7931a]/15 text-[#ffd166] hover:border-[#f7931a]'
+                    : 'border-white/12 bg-white/[0.04] text-slate-300 hover:border-[#f7931a]/60 hover:text-white'
                 }`}
-                aria-label="Payout Wallet"
+                aria-label="Your Bitcoin Wallet"
               >
-                <Wallet className={`h-3.5 w-3.5 ${needsBackup ? 'text-[#ffb800]' : 'text-[#00e5ff]'}`} />
+                <Wallet className={`h-3.5 w-3.5 ${needsBackup ? 'text-[#f7931a]' : 'text-[#ffd166]'}`} />
                 <span className="hidden sm:inline">Wallet</span>
                 {needsBackup && (
-                  <span className="rounded bg-[#ffb800] px-1 py-0.5 text-[9px] font-black uppercase text-[#05060a]">
-                    Backup
+                  <span className="rounded bg-[#f7931a] px-1 py-0.5 text-[9px] font-black uppercase text-[#06070b]">
+                    Save
                   </span>
                 )}
               </button>
               <button
                 type="button"
                 onClick={toggleSound}
-                className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/12 bg-white/[0.04] text-slate-300 transition hover:border-[#00e5ff]/60 hover:text-white"
+                className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/12 bg-white/[0.04] text-slate-300 transition hover:border-[#f7931a]/60 hover:text-white"
                 aria-label={soundOn ? 'Mute sound' : 'Unmute sound'}
               >
                 {soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
@@ -480,12 +489,12 @@ export function App() {
               {telemetry.running ? (
                 <>
                   <Pause className="h-5 w-5 fill-current" />
-                  Stop
+                  Stop Mining
                 </>
               ) : (
                 <>
                   <Play className="h-5 w-5 fill-current" />
-                  Start
+                  Mine Bitcoin
                 </>
               )}
             </button>
@@ -666,6 +675,7 @@ export function App() {
           onClose={() => setWhyZerosOpen(false)}
           targetZeros={targetZeros}
           jackpotUsd={jackpotUsd}
+          jackpotBtc={jackpotBtc}
         />
       )}
     </div>

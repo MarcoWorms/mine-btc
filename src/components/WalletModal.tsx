@@ -52,10 +52,7 @@ export function WalletModal({
   const [balance, setBalance] = useState<AddressBalanceInfo | null>(null)
   const [loadingBal, setLoadingBal] = useState(false)
 
-  const activeAddress =
-    tab === 'external'
-      ? externalDraft.trim()
-      : walletStore.generated.address
+  const activeAddress = tab === 'external' ? externalDraft.trim() : walletStore.generated.address
 
   const loadBalance = useCallback(async (addr: string) => {
     if (!isValidBitcoinAddress(addr)) {
@@ -112,28 +109,28 @@ export function WalletModal({
 
   const handleDownloadBackup = () => {
     const text = [
-      '=== BITCOIN WALLET BACKUP (KEEP SECRET & OFFLINE!) ===',
+      '=== BITCOIN WALLET BACKUP (KEEP SECRET!) ===',
       '',
-      'WARNING: Anyone with these 12 words can steal 100% of the Bitcoin in this wallet.',
-      'NEVER share them, NEVER paste them on unknown websites, and NEVER send them to anyone.',
+      'WARNING: Anyone with these 12 words can take all Bitcoin in this wallet.',
+      'Never share them with anyone.',
       '',
-      'Your 12 Secret Recovery Words (in exact order):',
+      'Your 12 Secret Words (in exact order):',
       words.map((w, i) => `${String(i + 1).padStart(2, ' ')}. ${w}`).join('\n'),
       '',
-      `Bitcoin Address (BIP84 Native SegWit): ${walletStore.generated.address}`,
-      `Derivation Path: ${walletStore.generated.derivationPath}`,
+      `Bitcoin Address: ${walletStore.generated.address}`,
+      `Path: ${walletStore.generated.derivationPath}`,
       '',
-      'HOW TO ACCESS & MOVE YOUR FUNDS IN ANOTHER WALLET:',
-      '1. Download BlueWallet (iOS/Android) or Sparrow Wallet (Mac/Windows/Linux).',
-      '2. Choose "Import Wallet" (NOT "Create New Wallet").',
-      '3. Type these 12 words in exact order. Your balance will appear immediately.',
+      'HOW TO MOVE YOUR BITCOIN:',
+      '1. Get BlueWallet (phone) or Sparrow Wallet (computer).',
+      '2. Tap "Import Wallet" (not "Create New").',
+      '3. Type these 12 words in order. Your Bitcoin will appear.',
     ].join('\n')
 
     const blob = new Blob([text], { type: 'text/plain;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `bitcoin-wallet-backup-${walletStore.generated.address.slice(-6)}.txt`
+    a.download = `bitcoin-backup-${walletStore.generated.address.slice(-6)}.txt`
     a.click()
     URL.revokeObjectURL(url)
   }
@@ -177,20 +174,20 @@ export function WalletModal({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Payout Wallet & Funds"
+      aria-label="Your Bitcoin Wallet"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-3 backdrop-blur-md sm:p-4"
       onClick={onClose}
     >
       <div
-        className="cyber-panel max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#00e5ff]/35"
+        className="cyber-panel max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-[#f7931a]/40"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-white/10 bg-[#0c101a]/95 px-5 py-4 backdrop-blur-md">
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-white/10 bg-[#0d1018]/95 px-5 py-4 backdrop-blur-md">
           <div className="flex items-center gap-2.5">
-            <Wallet className="h-4 w-4 text-[#00e5ff]" />
+            <Wallet className="h-4 w-4 text-[#f7931a]" />
             <h2 className="font-mono text-sm font-extrabold uppercase tracking-wider text-white">
-              Your Payout Wallet
+              Your Bitcoin Wallet
             </h2>
           </div>
           <button
@@ -204,47 +201,47 @@ export function WalletModal({
         </div>
 
         <div className="space-y-4 p-5">
-          {/* 1. MODE SELECTOR TABS */}
+          {/* 1. MODE TABS */}
           <div className="grid grid-cols-2 gap-2 rounded-xl border border-white/10 bg-black/60 p-1">
             <button
               type="button"
               onClick={switchToGenerated}
               className={`min-h-[42px] rounded-lg px-3 font-mono text-xs font-extrabold transition ${
                 tab === 'generated'
-                  ? 'bg-[#00e5ff] text-[#05060a]'
+                  ? 'bg-[#f7931a] text-[#06070b]'
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              Browser Wallet (Auto)
+              Auto Wallet
             </button>
             <button
               type="button"
               onClick={() => setTab('external')}
               className={`min-h-[42px] rounded-lg px-3 font-mono text-xs font-extrabold transition ${
                 tab === 'external'
-                  ? 'bg-[#22ff88] text-[#05060a]'
+                  ? 'bg-[#22ff88] text-[#06070b]'
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              Use My Own Wallet
+              My Own Address
             </button>
           </div>
 
-          {/* 2. LIVE ON-CHAIN BALANCE CARD */}
+          {/* 2. LIVE BALANCE CARD */}
           <div className="rounded-xl border border-white/12 bg-black/60 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="font-mono text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
-                  Live On-Chain Balance
+                  Wallet Balance
                 </span>
                 {tab === 'generated' ? (
                   walletStore.generated.backedUp ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-[#22ff88]/15 px-2 py-0.5 font-mono text-[10px] font-bold text-[#22ff88]">
-                      <ShieldCheck className="h-3 w-3" /> BACKED UP
+                      <ShieldCheck className="h-3 w-3" /> SAVED
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#ffb800]/20 px-2 py-0.5 font-mono text-[10px] font-bold text-[#ffe066]">
-                      <AlertTriangle className="h-3 w-3" /> BACK UP 12 WORDS
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#f7931a]/20 px-2 py-0.5 font-mono text-[10px] font-bold text-[#ffd166]">
+                      <AlertTriangle className="h-3 w-3" /> SAVE 12 WORDS
                     </span>
                   )
                 ) : (
@@ -263,53 +260,51 @@ export function WalletModal({
                       className="flex h-7 items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2 font-mono text-[10px] font-bold text-slate-300 transition hover:text-white"
                       title="Refresh balance"
                     >
-                      <RefreshCw className={`h-3 w-3 ${loadingBal ? 'animate-spin text-[#00e5ff]' : ''}`} />
+                      <RefreshCw className={`h-3 w-3 ${loadingBal ? 'animate-spin text-[#f7931a]' : ''}`} />
                       Refresh
                     </button>
                     <a
                       href={`https://mempool.space/address/${encodeURIComponent(activeAddress)}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="flex h-7 items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2 font-mono text-[10px] font-bold text-[#00e5ff] transition hover:bg-white/10"
+                      className="flex h-7 items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2 font-mono text-[10px] font-bold text-[#f7931a] transition hover:bg-white/10"
                     >
-                      Explorer <ExternalLink className="h-3 w-3" />
+                      Check <ExternalLink className="h-3 w-3" />
                     </a>
                   </>
                 )}
               </div>
             </div>
 
-            {/* Balance Readout */}
             <div className="mt-3 flex flex-wrap items-baseline justify-between gap-2">
               <div>
                 <div className="font-mono text-2xl font-black text-white tabular-nums sm:text-3xl">
-                  {totalBtc.toFixed(8)} <span className="text-base text-[#ffb800]">BTC</span>
+                  {totalBtc.toFixed(8)} <span className="text-base text-[#f7931a]">BTC</span>
                 </div>
                 <div className="mt-0.5 font-mono text-xs text-slate-400 tabular-nums">
                   ≈ ${totalUsd.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} USD
                   {unconfirmedBtc !== 0 && (
                     <span className="ml-2 text-[#00e5ff]">
                       ({unconfirmedBtc > 0 ? '+' : ''}
-                      {unconfirmedBtc.toFixed(8)} pending)
+                      {unconfirmedBtc.toFixed(8)} incoming)
                     </span>
                   )}
                 </div>
               </div>
               <div className="text-right font-mono text-[11px] text-slate-400">
-                <div>{balance ? `${balance.txCount} transactions` : '—'}</div>
+                <div>{balance ? `${balance.txCount} txs` : '—'}</div>
                 <div className="text-[10px] text-slate-500">
-                  {currentUsedAddress === activeAddress ? 'Active payout address' : 'Not saved yet'}
+                  {currentUsedAddress === activeAddress ? 'Active wallet' : 'Not saved yet'}
                 </div>
               </div>
             </div>
 
             {balance?.error && (
-              <p className="mt-2 font-mono text-[11px] text-[#ffb800]">{balance.error}</p>
+              <p className="mt-2 font-mono text-[11px] text-[#ffd166]">{balance.error}</p>
             )}
 
-            {/* Active Address Box */}
             {tab === 'generated' && (
-              <div className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#090c14] px-3 py-2">
+              <div className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-[#090b12] px-3 py-2">
                 <span className="truncate font-mono text-xs text-slate-200">
                   {walletStore.generated.address}
                 </span>
@@ -332,45 +327,42 @@ export function WalletModal({
             )}
           </div>
 
-          {/* 3A. GENERATED BROWSER WALLET TAB */}
+          {/* 3A. AUTO WALLET TAB */}
           {tab === 'generated' ? (
             <>
-              {/* Anti-Rug Plain-English Safety Rules */}
-              <div className="rounded-xl border border-[#ffb800]/35 bg-[#ffb800]/[0.07] p-4 text-xs leading-relaxed text-amber-100/95">
-                <div className="flex items-center gap-2 font-mono text-xs font-extrabold uppercase text-[#ffe066]">
+              <div className="rounded-xl border border-[#f7931a]/35 bg-[#f7931a]/[0.07] p-4 text-xs leading-relaxed text-slate-200">
+                <div className="flex items-center gap-2 font-mono text-xs font-extrabold uppercase text-[#ffd166]">
                   <ShieldAlert className="h-4 w-4 shrink-0" />
-                  Read This So You Don&apos;t Lose Money or Get Scammed
+                  Keep Your Money Safe
                 </div>
-                <ul className="mt-2 space-y-1.5 text-slate-200">
+                <ul className="mt-2 space-y-1.5">
                   <li>
-                    <strong className="text-white">1. Created only on YOUR device:</strong> This
-                    site generated a real Bitcoin wallet inside your browser.{' '}
-                    <strong className="text-[#ffe066]">We never see your secret words</strong> and
-                    cannot recover them if you clear browser data.
+                    <strong className="text-white">1. Made only on your device.</strong> We never
+                    see your 12 words.
                   </li>
                   <li>
-                    <strong className="text-white">2. NEVER share your 12 words:</strong> Anyone
-                    with your 12 words owns 100% of the wallet. Real support will{' '}
-                    <strong className="text-[#ff6b9d]">NEVER</strong> DM you or ask for them.
+                    <strong className="text-white">2. Write them on paper.</strong> If you clear
+                    this browser without them, the wallet is lost forever.
                   </li>
                   <li>
-                    <strong className="text-white">3. Write them on paper:</strong> Don&apos;t
-                    screenshot or email them. Paper cannot be hacked.
+                    <strong className="text-white">3. Never share them.</strong> Anyone with your
+                    12 words can steal all your Bitcoin. Real support will{' '}
+                    <strong className="text-[#ff6b9d]">never</strong> ask for them.
                   </li>
                 </ul>
               </div>
 
-              {/* Secret 12 Words Safe Export Box */}
+              {/* 12 Secret Words Export */}
               <div className="rounded-xl border border-white/12 bg-black/55 p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 font-mono text-xs font-extrabold uppercase text-white">
-                    <KeyRound className="h-4 w-4 text-[#00e5ff]" />
-                    12 Secret Recovery Words
+                    <KeyRound className="h-4 w-4 text-[#f7931a]" />
+                    12 Secret Words
                   </div>
                   <button
                     type="button"
                     onClick={() => setRevealSeed((v) => !v)}
-                    className="flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#00e5ff]/45 bg-[#00e5ff]/15 px-3 font-mono text-[11px] font-extrabold text-[#00e5ff] transition hover:bg-[#00e5ff]/25"
+                    className="flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#f7931a]/50 bg-[#f7931a]/15 px-3 font-mono text-[11px] font-extrabold text-[#ffd166] transition hover:bg-[#f7931a]/25"
                   >
                     {revealSeed ? (
                       <>
@@ -390,7 +382,7 @@ export function WalletModal({
                       {words.map((word, idx) => (
                         <div
                           key={idx}
-                          className="flex items-center gap-1.5 rounded-lg border border-white/12 bg-[#0c111e] px-2.5 py-2 font-mono text-xs"
+                          className="flex items-center gap-1.5 rounded-lg border border-white/12 bg-[#0d101b] px-2.5 py-2 font-mono text-xs"
                         >
                           <span className="text-[10px] text-slate-500">{idx + 1}.</span>
                           <span className="font-bold text-white">{word}</span>
@@ -410,7 +402,7 @@ export function WalletModal({
                           </>
                         ) : (
                           <>
-                            <Copy className="h-3.5 w-3.5" /> Copy Words
+                            <Copy className="h-3.5 w-3.5" /> Copy
                           </>
                         )}
                       </button>
@@ -419,13 +411,13 @@ export function WalletModal({
                         onClick={handleDownloadBackup}
                         className="flex min-h-[38px] items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.06] px-3 font-mono text-xs font-bold text-slate-200 transition hover:bg-white/12"
                       >
-                        <Download className="h-3.5 w-3.5" /> Download .txt
+                        <Download className="h-3.5 w-3.5" /> Save .txt
                       </button>
                       {!walletStore.generated.backedUp && (
                         <button
                           type="button"
                           onClick={markBackedUp}
-                          className="ml-auto flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#22ff88] px-3.5 font-mono text-xs font-black text-[#05060a] transition hover:brightness-110"
+                          className="ml-auto flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#22ff88] px-3.5 font-mono text-xs font-black text-[#06070b] transition hover:brightness-110"
                         >
                           <Check className="h-3.5 w-3.5" /> I Saved Them
                         </button>
@@ -434,13 +426,12 @@ export function WalletModal({
                   </div>
                 ) : (
                   <p className="mt-2 text-xs text-slate-400">
-                    Hidden for your privacy. Make sure nobody is looking at your screen before
-                    revealing.
+                    Hidden so nobody near you can see them.
                   </p>
                 )}
               </div>
 
-              {/* Step-by-step Beginner Move-Funds / Cash-Out Guide */}
+              {/* Simple Cashout / Move Guide */}
               <div className="rounded-xl border border-white/12 bg-black/45">
                 <button
                   type="button"
@@ -449,7 +440,7 @@ export function WalletModal({
                 >
                   <span className="flex items-center gap-2 font-mono text-xs font-extrabold uppercase text-[#22ff88]">
                     <ArrowRight className="h-3.5 w-3.5" />
-                    How to Move Winning Funds to Cash / Another Wallet
+                    How to Move Your Winnings
                   </span>
                   {showMoveGuide ? (
                     <ChevronUp className="h-4 w-4 text-slate-400" />
@@ -459,29 +450,26 @@ export function WalletModal({
                 </button>
 
                 {showMoveGuide && (
-                  <ol className="space-y-2.5 border-t border-white/10 px-4 py-3.5 text-xs leading-relaxed text-slate-300">
+                  <ol className="space-y-2 border-t border-white/10 px-4 py-3.5 text-xs leading-relaxed text-slate-300">
                     <li>
-                      <strong className="text-white">Step 1 — Get a trusted free wallet app:</strong>{' '}
-                      Install <strong className="text-[#00e5ff]">BlueWallet</strong> (iPhone /
-                      Android) or <strong className="text-[#00e5ff]">Sparrow Wallet</strong>{' '}
-                      (Mac / Windows). Only download from the official app store or website.
+                      <strong className="text-white">1. Get a free Bitcoin app:</strong> Download{' '}
+                      <strong className="text-[#ffd166]">BlueWallet</strong> (phone) or{' '}
+                      <strong className="text-[#ffd166]">Sparrow</strong> (computer).
                     </li>
                     <li>
-                      <strong className="text-white">Step 2 — Import your 12 words:</strong> Open
-                      the app, tap <strong className="text-white">&quot;Import Wallet&quot;</strong>{' '}
-                      (NOT &quot;Create New&quot;), and type in your 12 Secret Words in exact order.
+                      <strong className="text-white">2. Import your 12 words:</strong> Open the app,
+                      tap <strong className="text-white">Import Wallet</strong>, and type your 12
+                      words in order.
                     </li>
                     <li>
-                      <strong className="text-white">Step 3 — Your money appears instantly:</strong>{' '}
-                      You&apos;ll see this exact <span className="font-mono text-slate-200">bc1q…</span>{' '}
-                      address and balance inside the app. From there you can send it to an exchange
-                      (like Coinbase or Kraken) to withdraw to your bank, or hold it safely forever.
+                      <strong className="text-white">3. Send or cash out:</strong> Your Bitcoin
+                      shows up right away. Send it anywhere or to an exchange like Coinbase or
+                      Kraken to cash out.
                     </li>
                   </ol>
                 )}
               </div>
 
-              {/* Optional Regenerate Wallet (guarded) */}
               <div className="flex items-center justify-between pt-1">
                 {!confirmRegenerate ? (
                   <button
@@ -489,17 +477,17 @@ export function WalletModal({
                     onClick={() => setConfirmRegenerate(true)}
                     className="font-mono text-[11px] text-slate-500 transition hover:text-[#ff6b9d]"
                   >
-                    Generate a brand-new wallet…
+                    Make a new wallet…
                   </button>
                 ) : (
                   <div className="flex flex-wrap items-center gap-2 text-xs text-[#ff6b9d]">
-                    <span>Old 12 words will be erased from this browser!</span>
+                    <span>Old 12 words will be deleted here!</span>
                     <button
                       type="button"
                       onClick={handleRegenerateWallet}
                       className="rounded-lg bg-[#ff2a6d] px-2.5 py-1 font-mono text-[11px] font-bold text-white"
                     >
-                      Replace Wallet
+                      Replace
                     </button>
                     <button
                       type="button"
@@ -521,13 +509,12 @@ export function WalletModal({
               </div>
             </>
           ) : (
-            /* 3B. BRING YOUR OWN WALLET ADDRESS TAB */
+            /* 3B. MY OWN ADDRESS TAB */
             <div className="space-y-4 rounded-xl border border-white/12 bg-black/55 p-4">
               <div className="rounded-lg border border-[#22ff88]/30 bg-[#22ff88]/10 p-3 text-xs text-emerald-100">
-                <strong className="text-[#22ff88]">Zero-risk mode:</strong> Paste only your{' '}
-                <strong>public receive address</strong> (from Coinbase, Ledger, BlueWallet,
-                Phantom, etc.). Never paste seed words here — a public address can only{' '}
-                <em>receive</em> money, never spend it.
+                <strong className="text-[#22ff88]">Safe mode:</strong> Paste your{' '}
+                <strong>public Bitcoin receive address</strong> (from Coinbase, BlueWallet, Ledger,
+                etc.). A receive address can only receive money—this site cannot spend it.
               </div>
 
               <div>
@@ -535,7 +522,7 @@ export function WalletModal({
                   htmlFor="external-btc-addr"
                   className="mb-1.5 block font-mono text-[11px] font-bold uppercase tracking-wider text-slate-400"
                 >
-                  Your Bitcoin Receive Address
+                  Bitcoin Receive Address
                 </label>
                 <input
                   id="external-btc-addr"
@@ -549,11 +536,9 @@ export function WalletModal({
                   {externalDraft.trim().length === 0 ? (
                     <span className="text-slate-500">Paste your public receive address above</span>
                   ) : externalValid ? (
-                    <span className="font-bold text-[#22ff88]">VALID BITCOIN ADDRESS ✓</span>
+                    <span className="font-bold text-[#22ff88]">VALID ADDRESS ✓</span>
                   ) : (
-                    <span className="text-[#ffb800]">
-                      Must be a valid Bitcoin address starting with bc1, 1, or 3
-                    </span>
+                    <span className="text-[#ffd166]">Must start with bc1, 1, or 3</span>
                   )}
                 </div>
               </div>
@@ -573,9 +558,9 @@ export function WalletModal({
                     saveExternalAddress()
                     onClose()
                   }}
-                  className="flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#22ff88] px-5 font-mono text-xs font-black uppercase text-[#05060a] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-35"
+                  className="flex min-h-[40px] items-center gap-1.5 rounded-xl bg-[#22ff88] px-5 font-mono text-xs font-black uppercase text-[#06070b] transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-35"
                 >
-                  <Check className="h-3.5 w-3.5" /> Use This Address
+                  <Check className="h-3.5 w-3.5" /> Use Address
                 </button>
               </div>
             </div>
